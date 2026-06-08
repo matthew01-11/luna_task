@@ -1,0 +1,406 @@
+{
+	"info": {
+		"_postman_id": "8f89a26f-420e-47ee-bf13-d41dda358e61",
+		"name": "Luna_task",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "47537048",
+		"_collection_link": "https://andr-dron99-6714542.postman.co/workspace/Matthew's-Workspace~cbe569ea-6b3e-4de9-8697-35ebc7b5c025/collection/47537048-8f89a26f-420e-47ee-bf13-d41dda358e61?action=share&source=collection_link&creator=47537048"
+	},
+	"item": [
+		{
+			"name": "Healthcheck",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Проверка статус-кода\r",
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. Проверка времени ответа (менее 3000 мс)\r",
+							"pm.test(\"Response time < 3000 ms\", function () {\r",
+							"    pm.expect(pm.response.responseTime).to.be.below(3000);\r",
+							"});\r",
+							"\r",
+							"// 3. Проверка Content-Type\r",
+							"pm.test(\"Content-Type includes application/json\", function () {\r",
+							"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+							"});\r",
+							"\r",
+							"// 4. Проверка, что тело ответа — валидный JSON и содержит поле \"data\"\r",
+							"pm.test(\"Response body is JSON object with 'data' field\", function () {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData).to.be.an('object');\r",
+							"    pm.expect(jsonData).to.have.property('data');\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{TOKEN}}",
+						"type": "text"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "https://{{base_url}}/payment-history/v2/persons/{{personId}}/payments",
+					"protocol": "https",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"payment-history",
+						"v2",
+						"persons",
+						"{{personId}}",
+						"payments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Balance",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Статус код\r",
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. Проверка, что тело — валидный JSON\r",
+							"pm.test(\"Response is valid JSON\", function () {\r",
+							"    pm.response.to.be.json;\r",
+							"});\r",
+							"\r",
+							"const jsonData = pm.response.json();\r",
+							"\r",
+							"// 3. Проверка наличия поля accounts и что это массив\r",
+							"pm.test(\"Response has 'accounts' array\", function () {\r",
+							"    pm.expect(jsonData).to.have.property('accounts');\r",
+							"    pm.expect(jsonData.accounts).to.be.an('array');\r",
+							"});\r",
+							"\r",
+							"// 4. Проверка, что массив accounts не пуст\r",
+							"pm.test(\"Accounts array is not empty\", function () {\r",
+							"    pm.expect(jsonData.accounts.length).to.be.greaterThan(0);\r",
+							"});\r",
+							"\r",
+							"// 5. Для каждого счета с hasBalance = true проверяем balance.amount > 0\r",
+							"pm.test(\"Balance amount > 0 for all accounts with hasBalance = true\", function () {\r",
+							"    const accounts = jsonData.accounts;\r",
+							"    for (let i = 0; i < accounts.length; i++) {\r",
+							"        const account = accounts[i];\r",
+							"        if (account.hasBalance === true) {\r",
+							"            // Должно быть поле balance, и внутри поле amount (число)\r",
+							"            pm.expect(account).to.have.property('balance');\r",
+							"            pm.expect(account.balance).to.have.property('amount');\r",
+							"            const amount = account.balance.amount;\r",
+							"            pm.expect(amount).to.be.a('number');\r",
+							"            pm.expect(amount).to.be.greaterThan(0);\r",
+							"        }\r",
+							"    }\r",
+							"});\r",
+							"\r",
+							"// 6. Дополнительно: проверка валюты\r",
+							"pm.test(\"Currency is 643 for accounts with hasBalance = true\", function () {\r",
+							"    const accounts = jsonData.accounts;\r",
+							"    for (let i = 0; i < accounts.length; i++) {\r",
+							"        const account = accounts[i];\r",
+							"        if (account.hasBalance === true && account.currency) {\r",
+							"            // currency может быть на уровне account (судя по доке)\r",
+							"            if (account.currency !== undefined) {\r",
+							"                pm.expect(account.currency).to.equal(643);\r",
+							"            }\r",
+							"            // Если валюта лежит внутри balance.currency\r",
+							"            if (account.balance && account.balance.currency !== undefined) {\r",
+							"                pm.expect(account.balance.currency).to.equal(643);\r",
+							"            }\r",
+							"        }\r",
+							"    }\r",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Генерируем payment_id: текущее время в миллисекундах (число 13-14 цифр)\r",
+							"const paymentId = Date.now().toString();\r",
+							"pm.variables.set(\"payment_id\", paymentId);\r",
+							"\r",
+							"// Также можно установить сумму (если хотите управлять из одной точки)\r",
+							"pm.variables.set(\"amount\", 1.0);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{TOKEN}}",
+						"type": "text"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"id\": {{payment_id}},\r\n    \"sum\": {\r\n        \"amount\": {{amount}},\r\n        \"currency\": \"643\"\r\n    },\r\n    \"paymentMethod\": {\r\n        \"type\": \"Account\",\r\n        \"accountId\": \"643\"\r\n    },\r\n    \"fields\": {\r\n        \"extra_to_bik\":\"044525201\",\r\n        \"requestProtocol\":\"qw1\",\r\n        \"city\":\"МОСКВА\",\r\n        \"name\":\"ПАО АКБ \\\"АВАНГАРД\\\"\",\r\n        \"to_bik\":\"044525201\",\r\n        \"urgent\":\"0\",\r\n        \"to_kpp\":\"772111001\",\r\n        \"is_commercial\":\"1\",\r\n        \"nds\":\"НДС не облагается\",\r\n        \"goal\":\" Оплата товара по заказу №090738231\",\r\n        \"from_name_p\":\"Николаевич\",\r\n        \"from_name\":\"Иван\",\r\n        \"from_name_f\":\"Михайлов\",\r\n        \"info\":\"Коммерческие организации\",\r\n        \"to_name\":\"ООО \\\"Технический Центр ДЕЛЬТА\\\"\",\r\n        \"to_inn\":\"7726111111\",\r\n        \"account\":\"40711100000012321\",\r\n        \"toServiceId\":\"1717\"\r\n    },\r\n    \"comment\": \"Autotest payment\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://{{base_url}}/funding-sources/v2/persons/{{personId}}/accounts",
+					"protocol": "https",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"funding-sources",
+						"v2",
+						"persons",
+						"{{personId}}",
+						"accounts"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Payment",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"// Генерируем payment_id: текущее время в миллисекундах (число 13-14 цифр)\r",
+							"const paymentId = Date.now().toString();\r",
+							"pm.variables.set(\"payment_id\", paymentId);\r",
+							"\r",
+							"// Также можно установить сумму (если хотите управлять из одной точки)\r",
+							"pm.variables.set(\"amount\", 1.0);"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. Проверка статуса\r",
+							"pm.test(\"Create payment status 200\", () => {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. Проверка структуры (поля id, sum, transaction)\r",
+							"pm.test(\"Response has id, sum, transaction\", () => {\r",
+							"    const jsonData = pm.response.json();\r",
+							"    pm.expect(jsonData).to.have.property('id');\r",
+							"    pm.expect(jsonData).to.have.property('sum');\r",
+							"    pm.expect(jsonData).to.have.property('transaction');\r",
+							"});\r",
+							"\r",
+							"// 3. Сравнение с запросом\r",
+							"const jsonData = pm.response.json();\r",
+							"pm.test(\"Payment id matches\", () => {\r",
+							"    pm.expect(jsonData.id.toString()).to.equal(pm.variables.get(\"payment_id\"));\r",
+							"});\r",
+							"pm.test(\"Amount matches\", () => {\r",
+							"    pm.expect(jsonData.sum.amount).to.equal(parseFloat(pm.variables.get(\"amount\")));\r",
+							"});\r",
+							"pm.test(\"Currency is 643\", () => {\r",
+							"    pm.expect(jsonData.sum.currency).to.equal(643);\r",
+							"});\r",
+							"\r",
+							"// 4. Извлекаем transaction.id\r",
+							"const transactionId = jsonData.transaction?.id;\r",
+							"pm.test(\"Transaction id exists\", () => {\r",
+							"    pm.expect(transactionId).to.not.be.empty;\r",
+							"});\r",
+							"pm.variables.set(\"transactionId\", transactionId);\r",
+							"\r",
+							"// 5. Устанавливаем время начала опроса и переходим к запросу статуса\r",
+							"pm.variables.set(\"pollStartTime\", Date.now());\r",
+							"postman.setNextRequest(\"Transaction\");"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{TOKEN}}",
+						"type": "text"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"id\": {{payment_id}},\r\n    \"sum\": {\r\n        \"amount\": {{amount}},\r\n        \"currency\": \"643\"\r\n    },\r\n    \"paymentMethod\": {\r\n        \"type\": \"Account\",\r\n        \"accountId\": \"643\"\r\n    },\r\n    \"fields\": {\r\n        \"extra_to_bik\": \"044525201\",\r\n        \"requestProtocol\": \"qw1\",\r\n        \"city\": \"МОСКВА\",\r\n        \"name\": \"ПАО АКБ \\\"АВАНГАРД\\\"\",\r\n        \"to_bik\": \"044525201\",\r\n        \"urgent\": \"0\",\r\n        \"to_kpp\": \"772111001\",\r\n        \"is_commercial\": \"1\",\r\n        \"nds\": \"НДС не облагается\",\r\n        \"goal\": \"Оплата товара по заказу №090738231\",\r\n        \"from_name_p\": \"Николаевич\",\r\n        \"from_name\": \"Иван\",\r\n        \"from_name_f\": \"Михайлов\",\r\n        \"info\": \"Коммерческие организации\",\r\n        \"to_name\": \"ООО \\\"Технический Центр ДЕЛЬТА\\\"\",\r\n        \"to_inn\": \"7726111111\",\r\n        \"account\": \"40711100000012321\",\r\n        \"toServiceId\": \"1717\"\r\n    },\r\n    \"comment\": \"Autotest payment\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "https://{{base_url}}/sinap/api/v2/terms/1717/payments",
+					"protocol": "https",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"sinap",
+						"api",
+						"v2",
+						"terms",
+						"1717",
+						"payments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Transaction",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const maxWaitMs = parseInt(pm.variables.get(\"maxWaitMs\") || \"30000\");\r",
+							"const pollInterval = parseInt(pm.variables.get(\"pollInterval\") || \"2000\");\r",
+							"const startTime = parseInt(pm.variables.get(\"pollStartTime\"));\r",
+							"const transactionId = pm.variables.get(\"transactionId\");\r",
+							"\r",
+							"// Проверка статуса ответа\r",
+							"pm.test(\"Status is 200\", () => {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"let jsonData = pm.response.json();\r",
+							"let status = jsonData.status;\r",
+							"\r",
+							"// Если статус \"SUCCESS\" – тест пройден, останавливаем\r",
+							"if (status === \"SUCCESS\") {\r",
+							"    pm.test(\"Transaction succeeded\", () => true);\r",
+							"    return;\r",
+							"}\r",
+							"\r",
+							"// Если ошибка – падаем\r",
+							"if (status === \"ERROR\" || status === \"DECLINED\") {\r",
+							"    pm.test(`Transaction failed with status ${status}`, () => {\r",
+							"        throw new Error(`Transaction status is ${status}`);\r",
+							"    });\r",
+							"    return;\r",
+							"}\r",
+							"\r",
+							"// Продолжаем опрос, если не вышел таймаут\r",
+							"let now = Date.now();\r",
+							"if (now - startTime < maxWaitMs) {\r",
+							"    // Ждём pollInterval и повторно вызываем этот же запрос\r",
+							"    setTimeout(() => {\r",
+							"        postman.setNextRequest(\"Check Transaction Status\");\r",
+							"    }, pollInterval);\r",
+							"} else {\r",
+							"    pm.test(\"Polling timeout\", () => {\r",
+							"        throw new Error(`Timeout waiting for SUCCESS. Last status: ${status}`);\r",
+							"    });\r",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{TOKEN}}",
+						"type": "text"
+					},
+					{
+						"key": "Accept",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "https://{{base_url}}/payment-history/v2/transactions/{{transactionId}}",
+					"protocol": "https",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"payment-history",
+						"v2",
+						"transactions",
+						"{{transactionId}}"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
